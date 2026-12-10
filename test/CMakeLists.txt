@@ -1,13 +1,17 @@
 
 find_package(GTest REQUIRED)
 
-add_executable(test_access_record
-    test_access_record.cpp
+add_executable(test_flash_timestamp
+    test_flash_timestamp.cpp
 )
 
-target_link_libraries(test_access_record
+target_link_libraries(test_flash_timestamp
     PRIVATE
-        access_record
+        flash_timestamp
         GTest::gtest
         GTest::gtest_main
 )
+
+if(ENABLE_COVERAGE)
+    enable_coverage(test_flash_timestamp)
+endif()

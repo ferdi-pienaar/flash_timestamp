@@ -3,121 +3,102 @@
  */
 #pragma once
 #include "access_record.h"
-#include <vector>
+#include <map>
 #include <cassert>
-
-using namespace std;
 
 namespace Access_record
 {
 
 template <typename T, unsigned NUM_WEEKS>
-Record<T, NUM_WEEKS> * select_record(vector<Record<T, NUM_WEEKS> *> records)
-{
-    if (records.empty())
-    {
-        // Empty input vector.
-        return nullptr;
-    }
-    Record<T, NUM_WEEKS> *first = *records.begin();
-    unsigned all_access_week = 0;
-    // Find the youngest week in which all records are accessed.
-    for (unsigned w = 0; w < NUM_WEEKS; ++w)
-    {
-        unsigned num_accessed = 0;
-        for (auto r : records)
-        {
-            if (r->accessed_in_week(w))
-            {
-                ++num_accessed;
-            }
-        }
+unsigned get_oldest_in_week(std::map<unsigned, Record<T, NUM_WEEKS> *>, unsigned w);
 
-        if (num_accessed == records.size())
-        {
-            // All remaining records were accessed, so break to compare them.
-            all_access_week = w;
-            break;
-        }
-
-        // Not all remaining records were accessed this week; remove those
-        // that were accessed and go to next week.
-        auto iter = records.begin();
-        for (; iter != records.end();)
-        {
-            // Erase entry iff it was accessed.
-            iter = ((*iter)->accessed_in_week(w)) ? records.erase(iter) : ++iter;
-        }
-    }
-
-    if (records.empty())
-    {
-        // No records remain because all were accessed, so just choose the first of them.
-        return first;
-    }
-
-    // The remaining records were accessed in all_access_week.
-    unsigned oldest = 0;
-    Record<T, NUM_WEEKS> *candidate_record = nullptr;
-    for (auto r : records)
-    {
-        unsigned una = r->unaccessed_age(all_access_week);
-        if (una > oldest)
-        {
-            oldest = una;
-            candidate_record = r;
-        }
-    }
-    // There must be a record with unaccessed age > 0.
-    assert(candidate_record != nullptr);
-    return candidate_record;
-}
-
-#if 0
-// xxx todo maybe use const iter? The thing we return, will we modify it?
+// @pre records is not empty.
 template <typename T, unsigned NUM_WEEKS>
-Record<T, NUM_WEEKS> * select_record(vector<Record<T, NUM_WEEKS> *> records)
+unsigned select_record(std::map<unsigned, Record<T, NUM_WEEKS> *> records)
 {
-    unsigned all_access_week = 0;
-    // Find the youngest week in which all records are accessed.
+    assert(!records.empty());
+
+    // Find the youngest week in which all remaining records are accessed.
     for (unsigned w = 0; w < NUM_WEEKS; ++w)
     {
-        bool unaccessed = false;
-        for (auto r : records)
+        std::map<unsigned, Record<T, NUM_WEEKS> *> accessed_records;
+        for (const auto &r : records)
         {
-            if (not r->accessed_in_week(w))
+            if (r.second->accessed_in_week(w))
             {
-                // A record not accessed, so this is not the week in which all are accessed.
-                unaccessed = true;
-                break;
+                accessed_records.insert(r);
             }
         }
-        if (not unaccessed)
+
+        if (records == accessed_records)
         {
-            // In this week, all records were accessed.
-            all_access_week = w;
-            break;
+            // All remaining records were accessed this week, so return oldest among them.
+            return get_oldest_in_week<>(records, w);
+        }
+
+        // Not all remaining records were accessed this week. Remove those
+        // that were accessed; check remaining ones in next loop iteration.
+        for (const auto &a : accessed_records)
+        {
+            records.erase(a.first);
         }
     }
 
-    // In the week youngest week in which all records were accessed, find the record with oldest access.
-    // All records have been accessed in this week, so we only call unaccessed_age()
-    // on records which have been accessed in the week in question.
-    unsigned oldest = 0;
-    Record<T, NUM_WEEKS> *candidate_record = nullptr;
-    for (auto r : records)
+    // We exit the loop above iff some unaccessed records remain: return any of them.
+    assert(!records.empty());
+    return records.begin()->first;
+}
+
+// @pre the records were accessed in the week.
+template <typename T, unsigned NUM_WEEKS>
+unsigned get_oldest_in_week(std::map<unsigned, Record<T, NUM_WEEKS> *> records, unsigned week)
+{
+    if (records.size() == 1)
     {
-        unsigned una = r->unaccessed_age(all_access_week);
+        return records.begin()->first;
+    }
+
+    // Two or more records were accessed in week: find one of the oldest.
+    unsigned oldest = 0;
+    unsigned key = 0;
+    for (const auto &r : records)
+    {
+        unsigned una = r.second->unaccessed_age(week);
         if (una > oldest)
         {
             oldest = una;
-            candidate_record = r;
+            key = r.first;
         }
     }
     // There must be a record with unaccessed age > 0.
-    assert(candidate_record != nullptr);
-    return candidate_record;
+    return key;
 }
-#endif
+
+// A simpler approach: first calculate age of all records.
+// @pre records is not empty.
+template <typename T, unsigned NUM_WEEKS>
+unsigned select_record_simple(std::map<unsigned, Record<T, NUM_WEEKS> *> records)
+{
+    // Create age=>key map. If more than 1 record has same age, this retains only 1 of them.
+    std::map<unsigned, unsigned> ages; // ages, key.
+    for (const auto &r : records)
+    {
+        unsigned age = r.second->age_plus();
+        ages.insert(std::make_pair(age, r.first));
+    }
+
+    // Find the oldest.
+    unsigned oldest = 0;
+    unsigned key = 0;
+    for (const auto &a : ages)
+    {
+        if (a.first > oldest)
+        {
+            oldest = a.first;
+            key = a.second;
+        }
+    }
+    return key;
+}
 
 } // namespace Access_record

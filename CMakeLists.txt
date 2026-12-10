@@ -7,7 +7,7 @@
 #
 
 cmake_minimum_required(VERSION 3.16)
-project(access_record
+project(flash_timestamp
     VERSION 1.0
     LANGUAGES CXX)
 
@@ -22,14 +22,14 @@ endfunction()
 
 option(ENABLE_COVERAGE "Enable coverage reporting" OFF)
 
-add_library(access_record
-    src/access_record.cpp
-)
+# Library without object code.
+add_library(flash_timestamp INTERFACE)
 
 # Include directories for the library
-target_include_directories(access_record
-    PUBLIC
+target_include_directories(flash_timestamp
+    INTERFACE
         ${CMAKE_CURRENT_SOURCE_DIR}/include
 )
 
 add_subdirectory(test)
+add_subdirectory(example)

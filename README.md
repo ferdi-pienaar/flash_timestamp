@@ -23,12 +23,24 @@ Since there's a max age, as soon as we find one with that age, there's no need t
 
 If not, there's a new max age, as soon as we find one with that age, etc.
 
-For this, it seems we don't necessarily want function age(), but a function old_as(), which returns bool -- especially if this can be implemented efficiently.
+In the following approach, we don't check the individual bits in a record until necessary.
+1. Start with most recent week.
+   1. If all remaining records are accessed in this week, find the oldest of the remaining records and return it, thus leaving the loop.
+   2. else (not all are accesed this week), remove those that were accessed this week (leaving at least 1).
+   3. if last week, exit
+   4. else (not final week) increment week (older) and return to 1 above with non-empty vector of records.
+2. We exited loop above because last week reached, it means the remaining records were not accessed, so return any of them.
 
-When we want to know is which objects are 'oldest' (least recently accessed) we examine the records. Assume for now we want a single 'old' object, that's at least among the oldest ones.
-1. an object which hasn't been accessed at all in the recorded time (8 to 16 days) is chosen; there can't be an older object than this.
-2. if none found, set mask to look at most recent 15 days. An object which hasn't been accessed in this time is a candidate.
-3. etc
+Cases for this algorithm:
+- All records accessed in week 0 (newest): In week 0, because all are accessed, compare ages of records and return oldest.
+- Some records accessed in week 0, the remainder in week 1: week 0, remove the records accessed in week 0; week 1: all remaining records accessed in this week, so compare ages of remaining records and return oldest.
+- Some records accessed in week 0, some in week 1, some not at all: week 0, remove the records accessed in week 0; week 1, remove the records accessed in week 1, and exit the loop because last week reached. Return any remaining record, i.e. an unaccessed one.
+- No records accessed: week 0, remove nothing; week 1, remove nothing; exit the loop because last week reached. Return any remaining record, i.e. an unaccessed one.
+
+Note that we always exit the loop with some remaining records.
+
+## Another approach
+To select the oldest by visiting records one by one, pass the current oldest is tuple (age, pointer to record). If latest is older, replace the tuple.
 
 # The rationale and example application
 The rationale for this implementation:
