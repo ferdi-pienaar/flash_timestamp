@@ -11,7 +11,6 @@ project(flash_timestamp
     VERSION 1.0
     LANGUAGES CXX)
 
-# Set C++ standard
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
@@ -28,8 +27,21 @@ add_library(flash_timestamp INTERFACE)
 # Include directories for the library
 target_include_directories(flash_timestamp
     INTERFACE
-        ${CMAKE_CURRENT_SOURCE_DIR}/include
+       $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+       $<INSTALL_INTERFACE:include/flash_timestamp>
 )
+
+install(DIRECTORY include/ DESTINATION include/flash_timestamp)
+# Install the library and create package 'export set' descriptor flash_timestampTargets.
+install(TARGETS flash_timestamp EXPORT flash_timestampTargets)
+# Write package 'export set' to a file. It allows clients to import the package.
+install(EXPORT flash_timestampTargets
+        FILE flash_timestampTargets.cmake
+        NAMESPACE flash_timestamp::
+        DESTINATION lib/cmake/flash_timestamp)
+# Write package configuration file; it allows clients to find the package descriptor file.
+install(FILES cmake/flash_timestampConfig.cmake
+        DESTINATION lib/cmake/flash_timestamp)
 
 add_subdirectory(test)
 add_subdirectory(example)
